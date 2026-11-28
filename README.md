@@ -1,6 +1,9 @@
 # MediCompare (academic demo)
 Doctor discovery and appointment comparison. React + Vite + Tailwind + Lucide + Supabase.
 
+## Real listings
+Find Doctors shows two real listings compiled from public pages (sriraghavaclinic.com, currexhospital.com/dr-manjunath). Fees, photos, ratings and reviews are not shown because none were confirmed or permitted. Edit `REAL_DOCTORS` in `src/data/sample.js` to add more; use `null` for unconfirmed fields.
+
 ## Run (Windows PowerShell)
 ```
 cd medicompare

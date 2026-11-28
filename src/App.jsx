@@ -1,8 +1,8 @@
 import {useState} from 'react'
 import {Routes,Route,Link,Navigate,useNavigate,useParams} from 'react-router-dom'
-import {Stethoscope,Menu,X,Star,MapPin,GitCompare,ShieldCheck,Search,BadgeCheck} from 'lucide-react'
+import {Stethoscope,Menu,X,Star,MapPin,GitCompare,ShieldCheck,Search,BadgeCheck,ExternalLink} from 'lucide-react'
 import {useApp} from './context'
-import {DOCTORS,SPECIALITIES,CITIES,STATES,SLOTS} from './data/sample'
+import {DOCTORS,REAL_DOCTORS,ALL,LISTING_LABEL,SPECIALITIES,CITIES,STATES,SLOTS} from './data/sample'
 
 const Demo=()=><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">DEMO DATA</span>
 const Page=({t,children})=><main className="mx-auto max-w-6xl px-4 py-8"><h1 className="mb-6 text-3xl font-bold text-blue-900">{t}</h1>{children}</main>
@@ -19,13 +19,16 @@ function Nav(){
   {user?<><Link to={dash} className="btn">Dashboard</Link><button className="btn btn2" onClick={logout}>Logout</button></>:<><Link to="/login" className="font-medium">Login</Link><Link to="/register" className="btn">Register</Link></>}
  </nav><button className="md:hidden" onClick={()=>setO(!o)}>{o?<X/>:<Menu/>}</button></div></header>}
 
+const NA='Not available'
+const Av=({d,big})=>d.demo?<img src={d.photo} className={`${big?'h-24 w-24':'h-16 w-16'} rounded-full bg-blue-100`} alt=""/>:<div className={`${big?'h-24 w-24 text-2xl':'h-16 w-16'} flex shrink-0 items-center justify-center rounded-full bg-teal-100 font-bold text-teal-700`}>{d.name.replace('Dr. ','').split(' ').map(w=>w[0]).slice(0,2).join('')}</div>
+const Tag=({d})=>d.demo?<Demo/>:<p className="rounded bg-slate-100 p-2 text-xs text-slate-600">{LISTING_LABEL}</p>
 function DoctorCard({d}){
  const {compare,toggleCompare}=useApp()
- return <div className="card flex flex-col gap-2"><div className="flex gap-3"><img src={d.photo} className="h-16 w-16 rounded-full bg-blue-100" alt=""/>
- <div><h3 className="font-bold">{d.name}</h3><p className="text-teal-700">{d.sp}</p><p className="text-sm text-slate-500">{d.q} · {d.exp} yrs</p></div></div>
+ return <div className="card flex flex-col gap-2"><div className="flex gap-3"><Av d={d}/>
+ <div><h3 className="font-bold">{d.name}</h3><p className="text-teal-700">{d.sp}</p><p className="text-sm text-slate-500">{d.qs||d.q}{d.exp!=null&&` · ${d.exp} yrs`}</p></div></div>
  <p className="text-sm"><MapPin className="inline h-4 w-4"/> {d.clinic}, {d.city}</p>
- <div className="flex items-center justify-between"><span className="text-lg font-bold">₹{d.fee}</span><span><Star className="inline h-4 w-4 fill-amber-400 text-amber-400"/> {d.rating}</span></div>
- <p className="text-sm text-slate-500">{d.days}</p><Demo/>
+ <div className="flex items-center justify-between"><span className="text-lg font-bold">{d.fee!=null?`₹${d.fee}`:<span className="text-sm font-normal text-slate-500">Fee: {NA}</span>}</span>{d.rating!=null&&<span><Star className="inline h-4 w-4 fill-amber-400 text-amber-400"/> {d.rating}</span>}</div>
+ {d.demo&&<p className="text-sm text-slate-500">{d.days}</p>}<Tag d={d}/>
  <div className="mt-auto flex gap-2"><Link className="btn flex-1" to={`/doctors/${d.id}`}>View Profile</Link>
  <button className={`btn ${compare.includes(d.id)?'':'btn2'}`} onClick={()=>toggleCompare(d.id)}><GitCompare className="h-4 w-4"/>{compare.includes(d.id)?'Added':'Compare'}</button></div></div>}
 
@@ -41,50 +44,69 @@ function Home(){
  <select className="input" value={q.city} onChange={e=>setQ({...q,city:e.target.value})}><option value="">City</option>{CITIES.map(s=><option key={s}>{s}</option>)}</select>
  <button className="btn" onClick={go}><Search className="h-4 w-4"/>Search</button></div></section>
  <Page t="Popular Specialities"><div className="grid grid-cols-2 gap-3 md:grid-cols-4">{SPECIALITIES.map(s=><Link key={s} to={`/doctors?sp=${s}`} className="card text-center font-semibold text-blue-800">{s}</Link>)}</div>
- <h2 className="mb-4 mt-10 text-2xl font-bold">Featured Doctors <Demo/></h2><div className="grid gap-4 md:grid-cols-3">{DOCTORS.slice(0,3).map(d=><DoctorCard key={d.id} d={d}/>)}</div>
+ <h2 className="mb-4 mt-10 text-2xl font-bold">Featured Doctors</h2><div className="grid gap-4 md:grid-cols-3">{REAL_DOCTORS.map(d=><DoctorCard key={d.id} d={d}/>)}</div>
  <h2 className="mb-4 mt-10 text-2xl font-bold">How MediCompare Works</h2><div className="grid gap-4 md:grid-cols-3">{['1. Search doctors','2. Compare fees, experience, ratings','3. Request an appointment'].map(s=><div key={s} className="card font-semibold">{s}</div>)}</div>
  <h2 className="mb-4 mt-10 text-2xl font-bold">Why Choose MediCompare</h2><div className="grid gap-4 md:grid-cols-3">{['Transparent INR fees','Admin-verified doctors only','Built for all of India'].map(s=><div key={s} className="card"><ShieldCheck className="mb-2 text-teal-600"/>{s}</div>)}</div>
  <h2 className="mb-4 mt-10 text-2xl font-bold">Testimonials <span className="text-sm text-amber-700">(sample testimonials)</span></h2><div className="grid gap-4 md:grid-cols-2">{['“Easy to compare fees.” — Sample Patient A','“Clean and simple.” — Sample Patient B'].map(s=><div key={s} className="card italic">{s}</div>)}</div></Page></>}
 
 function Doctors(){
  const p=new URLSearchParams(location.search)
- const [f,setF]=useState({name:p.get('name')||'',sp:p.get('sp')||'',city:p.get('city')||'',fee:5000,exp:0,rating:0,sort:'rating'})
+ const [f,setF]=useState({name:p.get('name')||'',sp:p.get('sp')||'',city:p.get('city')||'',fee:5000,exp:0,rating:0,sort:'low',demo:false})
  const set=k=>e=>setF({...f,[k]:e.target.value})
- let r=DOCTORS.filter(d=>d.name.toLowerCase().includes(f.name.toLowerCase())&&(!f.sp||d.sp===f.sp)&&(!f.city||d.city===f.city)&&d.fee<=f.fee&&d.exp>=f.exp&&d.rating>=f.rating)
- r.sort((a,b)=>({low:a.fee-b.fee,high:b.fee-a.fee,exp:b.exp-a.exp,rating:b.rating-a.rating})[f.sort])
- return <Page t="Find Doctors"><p className="mb-4"><Demo/> All doctors are fictional samples.</p>
+ let r=(f.demo?ALL:REAL_DOCTORS).filter(d=>d.name.toLowerCase().includes(f.name.toLowerCase())&&(!f.sp||d.sp===f.sp)&&(!f.city||d.city===f.city)&&(d.fee==null?f.fee>=5000:d.fee<=f.fee)&&(d.exp==null?f.exp===0:d.exp>=f.exp)&&(d.rating==null?f.rating===0:d.rating>=f.rating))
+ const k={low:'fee',high:'fee',exp:'exp',rating:'rating'}[f.sort],sg=f.sort==='low'?1:-1,v=d=>d[k]==null?Infinity:sg*d[k]
+ r=[...r].sort((a,b)=>v(a)===v(b)?0:v(a)-v(b))
+ return <Page t="Find Doctors"><p className="mb-4 text-sm text-slate-600">Listings are compiled from each doctor's or hospital's own public website. Missing details are shown as "Not available". Appointments are made directly with the clinic.</p>
  <div className="card mb-6 grid gap-2 md:grid-cols-4">
  <input className="input" placeholder="Name" value={f.name} onChange={set('name')}/>
  <select className="input" value={f.sp} onChange={set('sp')}><option value="">All specialities</option>{SPECIALITIES.map(s=><option key={s}>{s}</option>)}</select>
  <select className="input" value={f.city} onChange={set('city')}><option value="">All cities</option>{CITIES.map(s=><option key={s}>{s}</option>)}</select>
  <select className="input" value={f.sort} onChange={set('sort')}><option value="low">Lowest fee</option><option value="high">Highest fee</option><option value="exp">Most experienced</option><option value="rating">Highest rated</option></select>
- <label className="text-sm">Max fee ₹{f.fee}<input type="range" min="300" max="5000" step="100" value={f.fee} onChange={set('fee')} className="w-full"/></label>
+ <label className="text-sm">Max fee ₹{f.fee}<input type="range" min="300" max="5000" step="100" value={f.fee} onChange={e=>setF({...f,fee:+e.target.value})} className="w-full"/></label>
  <select className="input" onChange={e=>setF({...f,exp:+e.target.value})}><option value="0">Any experience</option><option value="5">5+ yrs</option><option value="10">10+ yrs</option><option value="15">15+ yrs</option></select>
- <select className="input" onChange={e=>setF({...f,rating:+e.target.value})}><option value="0">Any rating</option><option value="4">4+</option><option value="4.5">4.5+</option></select></div>
+ <select className="input" onChange={e=>setF({...f,rating:+e.target.value})}><option value="0">Any rating</option><option value="4">4+</option><option value="4.5">4.5+</option></select>
+ <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.demo} onChange={e=>setF({...f,demo:e.target.checked})}/>Also show fictional DEMO doctors</label></div>
+ <p className="mb-4 text-xs text-slate-500">Fee, experience and rating filters hide a doctor only when you narrow them; unknown values are never guessed. Rating data is not collected for real listings.</p>
  <div className="grid gap-4 md:grid-cols-3">{r.map(d=><DoctorCard key={d.id} d={d}/>)}</div>{!r.length&&<p>No doctors match.</p>}</Page>}
 
 function Details(){
- const {id}=useParams();const d=DOCTORS.find(x=>x.id===id);const {user,addAppt}=useApp();const nav=useNavigate()
+ const {id}=useParams();const d=ALL.find(x=>x.id===id);const {user,addAppt}=useApp();const nav=useNavigate()
  const [a,setA]=useState({date:'',time:SLOTS[0],reason:''});const [m,setM]=useState('')
  if(!d)return <Page t="Doctor not found"/>
  const submit=()=>{if(!user)return nav('/login');if(!a.date||!a.reason)return setM('Fill date and reason.')
   const e=addAppt({doctorId:d.id,doctor:d.name,clinic:d.clinic,patient:user.email,...a});setM(e||'SIMULATED request saved (demo doctor, no real booking).')}
- return <Page t={d.name}><div className="grid gap-6 md:grid-cols-2"><div className="card space-y-1"><img src={d.photo} className="h-24 w-24 rounded-full" alt=""/><Demo/>
- <p className="text-teal-700">{d.sp}</p><p>{d.q} · {d.exp} years · ₹{d.fee}</p><p>{d.clinic}, {d.city}</p><p>Timings: {d.days}</p><p>Languages: {d.langs.join(', ')}</p>
- <p className="text-sm text-slate-500">Verification: {d.verified?<BadgeCheck className="inline text-teal-600"/>:'Not verified (sample profile)'}</p>
- <p className="italic">Sample review: “Helpful and polite.” <span className="text-xs">(sample)</span></p></div>
- <div className="card space-y-2"><h2 className="font-bold">Request Appointment (simulated)</h2>
+ const Row=({l,v})=><p><b>{l}:</b> {v||NA}</p>
+ return <Page t={d.name}><div className="grid gap-6 md:grid-cols-2"><div className="card space-y-1"><Av d={d} big/><Tag d={d}/>
+ <Row l="Speciality" v={d.sp}/><Row l="Qualifications" v={d.q}/><Row l="Experience" v={d.exp!=null&&`${d.exp}+ years`}/><Row l="Consultation fee" v={d.fee!=null&&`₹${d.fee}`}/>
+ <Row l="Clinic / hospital" v={d.clinic}/><Row l="Address" v={d.address||`${d.city}`}/><Row l="Timings" v={d.days}/><Row l="Languages" v={d.langs&&d.langs.join(', ')}/>
+ {d.interests&&<Row l="Areas of interest (per source)" v={d.interests}/>}
+ {d.demo?<p className="italic">Sample review: “Helpful and polite.” <span className="text-xs">(sample)</span></p>
+ :<><a href={d.source} target="_blank" rel="noopener noreferrer" className="btn mt-2"><ExternalLink className="h-4 w-4"/>View original profile</a>
+ <p><Link className="text-sm text-blue-700 underline" to={`/correction/${d.id}`}>Request profile correction or removal</Link></p></>}</div>
+ {d.demo?<div className="card space-y-2"><h2 className="font-bold">Request Appointment (simulated)</h2>
  <input type="date" className="input" min={new Date().toISOString().slice(0,10)} onChange={e=>setA({...a,date:e.target.value})}/>
  <select className="input" onChange={e=>setA({...a,time:e.target.value})}>{SLOTS.map(s=><option key={s}>{s}</option>)}</select>
  <textarea className="input" placeholder="Reason for consultation" onChange={e=>setA({...a,reason:e.target.value})}/>
- <button className="btn w-full" onClick={submit}>Submit Request</button>{m&&<p className="text-sm text-blue-800">{m}</p>}</div></div></Page>}
+ <button className="btn w-full" onClick={submit}>Submit Request</button>{m&&<p className="text-sm text-blue-800">{m}</p>}</div>
+ :<div className="card"><h2 className="font-bold">Appointments</h2><p className="text-sm">MediCompare does not take bookings for this doctor. Please contact the clinic or hospital through the original profile page.</p></div>}</div></Page>}
+
+function Correction(){
+ const {id}=useParams();const d=ALL.find(x=>x.id===id);const [f,setF]=useState({type:'correction',email:'',msg:''});const [ok,setOk]=useState(false)
+ const send=()=>{if(!f.email||!f.msg)return;const l=JSON.parse(localStorage.getItem('mc_corrections')||'[]');l.push({doctor:d?.name,...f,at:new Date().toISOString()});localStorage.setItem('mc_corrections',JSON.stringify(l));setOk(true)}
+ return <Page t="Request profile correction or removal"><div className="card max-w-lg space-y-2"><p>Profile: <b>{d?.name||'Unknown'}</b></p>
+ <select className="input" onChange={e=>setF({...f,type:e.target.value})}><option value="correction">Correct information</option><option value="removal">Remove this profile</option></select>
+ <input className="input" placeholder="Your email" onChange={e=>setF({...f,email:e.target.value})}/><textarea className="input" placeholder="Details" onChange={e=>setF({...f,msg:e.target.value})}/>
+ <button className="btn" onClick={send}>Submit request</button>
+ {ok&&<p className="text-sm text-blue-800">Saved in this browser only (demo). Before launch this must be wired to an admin inbox/database and answered promptly.</p>}</div></Page>}
 
 function Compare(){
- const {compare,toggleCompare}=useApp();const ds=DOCTORS.filter(d=>compare.includes(d.id))
- const rows=[['Speciality','sp'],['Qualification','q'],['Experience (yrs)','exp'],['Fee (₹)','fee'],['Clinic','clinic'],['City','city'],['Rating','rating'],['Availability','days']]
+ const {compare,toggleCompare}=useApp();const ds=ALL.filter(d=>compare.includes(d.id))
+ const rows=[['Speciality','sp'],['Qualification','qs'],['Experience (yrs)','exp'],['Fee (₹)','fee'],['Clinic','clinic'],['City','city'],['Rating','rating'],['Availability','days']]
+ const cell=(d,k)=>(k==='qs'?d.qs||d.q:d[k])??NA
  return <Page t="Compare Doctors">{!ds.length?<p>Select doctors from <Link className="underline" to="/doctors">Find Doctors</Link>.</p>:
  <div className="card overflow-x-auto"><table className="w-full text-left"><thead><tr><th/>{ds.map(d=><th key={d.id} className="p-2">{d.name}<button className="ml-2 text-xs text-red-600" onClick={()=>toggleCompare(d.id)}>remove</button></th>)}</tr></thead>
- <tbody>{rows.map(([l,k])=><tr key={k} className="border-t"><td className="p-2 font-semibold">{l}</td>{ds.map(d=><td key={d.id} className="p-2">{d[k]}</td>)}</tr>)}</tbody></table></div>}</Page>}
+ <tbody>{rows.map(([l,k])=><tr key={k} className="border-t"><td className="p-2 font-semibold">{l}</td>{ds.map(d=><td key={d.id} className="p-2">{cell(d,k)}</td>)}</tr>)}</tbody></table>
+ <p className="mt-3 text-xs text-slate-500">{LISTING_LABEL} (applies to non-demo listings)</p></div>}</Page>}
 
 function Auth({reg,doc}){
  const {login,register,demo}=useApp();const nav=useNavigate();const [f,setF]=useState({role:'patient'});const [e,setE]=useState('')
@@ -137,7 +159,7 @@ const About=()=><Page t="About Us"><div className="card">MediCompare is an acade
 const Contact=()=>{const [s,setS]=useState(false);return <Page t="Contact Us"><div className="card max-w-lg space-y-2"><input className="input" placeholder="Name"/><input className="input" placeholder="Email"/><textarea className="input" placeholder="Message"/><button className="btn" onClick={()=>setS(true)}>Send</button>{s&&<p>Demo: message not actually sent.</p>}<p className="text-sm">hello@medicompare.example (placeholder)</p></div></Page>}
 
 export default function App(){return <><Nav/><Routes>
- <Route path="/" element={<Home/>}/><Route path="/doctors" element={<Doctors/>}/><Route path="/doctors/:id" element={<Details/>}/><Route path="/compare" element={<Compare/>}/>
+ <Route path="/" element={<Home/>}/><Route path="/doctors" element={<Doctors/>}/><Route path="/doctors/:id" element={<Details/>}/><Route path="/compare" element={<Compare/>}/><Route path="/correction/:id" element={<Correction/>}/>
  <Route path="/login" element={<Auth/>}/><Route path="/register" element={<Auth reg/>}/><Route path="/doctor-register" element={<Auth reg doc/>}/>
  <Route path="/patient" element={<Patient/>}/><Route path="/doctor" element={<DoctorDash/>}/><Route path="/admin" element={<Admin/>}/><Route path="/about" element={<About/>}/><Route path="/contact" element={<Contact/>}/></Routes>
  <footer className="mt-10 bg-blue-900 p-6 text-center text-sm text-blue-100">© MediCompare · Academic demo · hello@medicompare.example · Home · Find Doctors · About · Contact</footer></>}
