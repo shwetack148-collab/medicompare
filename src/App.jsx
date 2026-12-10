@@ -126,17 +126,217 @@ function Compare(){
  <tbody>{rows.map(([l,k])=><tr key={k} className="border-t"><td className="p-2 font-semibold">{l}</td>{ds.map(d=><td key={d.id} className="p-2">{cell(d,k)}</td>)}</tr>)}</tbody></table>
  <p className="mt-3 text-xs text-slate-500">{LISTING_LABEL} (applies to non-demo listings)</p></div>}</Page>}
 
-function Auth({reg,doc}){
- const {login,register,demo}=useApp();const nav=useNavigate();const [f,setF]=useState({});const [e,setE]=useState('');const [busy,setBusy]=useState(false)
- const s=k=>ev=>setF(x=>({...x,[k]:ev.target.value}))
- const go=async()=>{setE('');if(!f.email||!f.password)return setE('Email and password are required.');if(reg&&(!f.name||!f.phone))return setE('Name and phone are required.');if(reg&&f.password!==f.confirm)return setE('Passwords do not match.');if(doc&&['speciality','qualifications','registration_number','experience_years','fee_inr','clinic_name','clinic_address','city','state','languages'].some(k=>!f[k]))return setE('Complete all doctor application fields.');if(doc&&!f.documents?.length)return setE('Upload your medical registration document.');setBusy(true);const result=reg?await register({...f,role:doc?'doctor':'patient',details:{...f},files:Array.from(f.documents||[])}):await login(f.email,f.password);setBusy(false);if(typeof result==='string'&&result){setE(result);return}nav(doc?'/doctor':reg?'/patient':`/${result?.role||'patient'}`)}
- return <Page t={doc?'Doctor Registration':reg?'Patient Registration':'Login'}><div className="card mx-auto max-w-lg space-y-2">
- {demo&&<p className="rounded bg-amber-100 p-2 text-sm">DEVELOPMENT MODE: authentication is simulated and not secure. Do not use real credentials.</p>}
- {reg&&<><input required className="input" placeholder="Full name" onChange={s('name')}/><input required type="email" className="input" placeholder="Email" onChange={s('email')}/><input required type="tel" className="input" placeholder="Phone number" onChange={s('phone')}/></>}{!reg&&<input required type="email" className="input" placeholder="Email" onChange={s('email')}/>}
- {doc&&<><select required className="input" value={f.speciality||''} onChange={s('speciality')}><option value="">Medical speciality</option>{SPECIALITIES.map(x=><option key={x}>{x}</option>)}</select><input required className="input" placeholder="Qualifications" onChange={s('qualifications')}/><input required className="input" placeholder="Medical registration number" onChange={s('registration_number')}/><input required type="number" min="0" className="input" placeholder="Years of experience" onChange={s('experience_years')}/><input required type="number" min="0" step="0.01" className="input" placeholder="Consultation fee (INR)" onChange={s('fee_inr')}/><input required className="input" placeholder="Clinic / hospital name" onChange={s('clinic_name')}/><input required className="input" placeholder="Clinic address" onChange={s('clinic_address')}/><input required className="input" placeholder="City" onChange={s('city')}/><select required className="input" value={f.state||''} onChange={s('state')}><option value="">State</option>{STATES.map(x=><option key={x}>{x}</option>)}</select><input required className="input" placeholder="Languages (comma separated)" onChange={s('languages')}/><label className="text-sm">Profile photo (optional)<input type="file" accept="image/*" className="input" onChange={ev=>setF(x=>({...x,photo:ev.target.files?.[0]}))}/></label><label className="text-sm">Medical registration document<input type="file" accept="application/pdf,image/*" required className="input" onChange={ev=>setF(x=>({...x,documents:ev.target.files}))}/></label><p className="text-xs text-slate-500">If email confirmation is enabled, sign in after confirming and upload your registration document from the dashboard.</p></>}
- <input type="password" className="input" placeholder="Password" onChange={s('password')}/>{reg&&<input type="password" className="input" placeholder="Confirm password" onChange={s('confirm')}/>}{e&&<p className={e.startsWith("Account created")?"text-green-700":"text-red-600"}>{e}</p>}<button className="btn w-full" disabled={busy} onClick={go}>{busy?'Please wait…':reg?'Register':'Login'}</button>{!reg&&<p className="text-sm">New? <Link className="underline" to="/register">Patient</Link> · <Link className="underline" to="/doctor-register">Doctor</Link></p>}</div></Page>}
-const Stat=({l,v})=><div className="card"><p className="text-sm text-slate-500">{l}</p><p className="text-3xl font-bold text-teal-700">{v}</p></div>
-function ApptList({list,actions}){return list.length?<div className="space-y-2">{list.map(a=><div key={a.id} className="card flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold">{a.doctor}</p><p className="text-sm">{a.date} {a.time} · {a.reason} · <b>{a.status}</b></p></div><div className="flex gap-2">{actions(a)}</div></div>)}</div>:<p>None yet.</p>}
+f
+function Auth({reg,doc}) {
+  const {login,register,demo}=useApp();
+  const nav=useNavigate();
+  const [f,setF]=useState({});
+  const [e,setE]=useState('');
+  const [busy,setBusy]=useState(false);
+
+  const s=k=>ev=>setF(x=>({...x,[k]:ev.target.value}));
+
+  const forgotPassword=async()=>{
+    setE('');
+    if(!f.email) return setE('Enter your email address first.');
+    setBusy(true);
+
+    const {error}=await supabase.auth.resetPasswordForEmail(f.email,{
+      redirectTo:`${window.location.origin}/login`
+    });
+
+    setBusy(false);
+    setE(error?error.message:'Password recovery email sent. Check your inbox.');
+  };
+
+  const go=async()=>{
+    setE('');
+
+    if(!f.email||!f.password)
+      return setE('Email and password are required.');
+
+    if(reg&&(!f.name||!f.phone))
+      return setE('Name and phone are required.');
+
+    if(reg&&f.password!==f.confirm)
+      return setE('Passwords do not match.');
+
+    if(doc&&['speciality','qualifications','registration_number','experience_years','fee_inr','clinic_name','clinic_address','city','state','languages'].some(k=>!f[k]))
+      return setE('Complete all doctor application fields.');
+
+    if(doc&&!f.documents?.length)
+      return setE('Upload your medical registration document.');
+
+    setBusy(true);
+
+    const result=reg
+      ?await register({...f,role:doc?'doctor':'patient',details:{...f},files:Array.from(f.documents||[])})
+      :await login(f.email,f.password);
+
+    setBusy(false);
+
+    if(typeof result==='string'&&result){
+      setE(result);
+      return;
+    }
+
+    nav(doc?'/doctor':reg?'/patient':`/${result?.role||'patient'}`);
+  };
+
+  return (
+    <Page t={doc?'Doctor Registration':reg?'Patient Registration':'Login'}>
+      <div className="card mx-auto max-w-lg space-y-2">
+
+        {demo&&<p className="rounded bg-amber-100 p-2 text-sm">
+          DEVELOPMENT MODE: authentication is simulated and not secure.
+        </p>}
+
+        {reg&&<>
+          <input required className="input" placeholder="Full name" onChange={s('name')}/>
+          <input required type="email" className="input" placeholder="Email" onChange={s('email')}/>
+          <input required type="tel" className="input" placeholder="Phone number" onChange={s('phone')}/>
+        </>}
+
+        {!reg&&
+          <input required type="email" className="input" placeholder="Email" onChange={s('email')}/>
+        }
+
+        {doc&&<>
+          <select required className="input" value={f.speciality||''} onChange={s('speciality')}>
+            <option value="">Medical speciality</option>
+            {SPECIALITIES.map(x=><option key={x}>{x}</option>)}
+          </select>
+
+          <input required className="input" placeholder="Qualifications" onChange={s('qualifications')}/>
+          <input required className="input" placeholder="Medical registration number" onChange={s('registration_number')}/>
+          <input required type="number" min="0" className="input" placeholder="Years of experience" onChange={s('experience_years')}/>
+          <input required type="number" min="0" step="0.01" className="input" placeholder="Consultation fee (INR)" onChange={s('fee_inr')}/>
+          <input required className="input" placeholder="Clinic / hospital name" onChange={s('clinic_name')}/>
+          <input required className="input" placeholder="Clinic address" onChange={s('clinic_address')}/>
+          <input required className="input" placeholder="City" onChange={s('city')}/>
+
+          <select required className="input" value={f.state||''} onChange={s('state')}>
+            <option value="">State</option>
+            {STATES.map(x=><option key={x}>{x}</option>)}
+          </select>
+
+          <input required className="input" placeholder="Languages (comma separated)" onChange={s('languages')}/>
+
+          <label className="text-sm">
+            Profile photo (optional)
+            <input type="file" accept="image/*" className="input"
+              onChange={ev=>setF(x=>({...x,photo:ev.target.files?.[0]}))}/>
+          </label>
+
+          <label className="text-sm">
+            Medical registration document
+            <input type="file" accept="application/pdf,image/*" required className="input"
+              onChange={ev=>setF(x=>({...x,documents:ev.target.files}))}/>
+          </label>
+
+          <p className="text-xs text-slate-500">
+            If email confirmation is enabled, sign in after confirming and complete your application.
+          </p>
+        </>}
+
+        <input type="password" className="input" placeholder="Password" onChange={s('password')}/>
+
+        {reg&&
+          <input type="password" className="input" placeholder="Confirm password" onChange={s('confirm')}/>
+        }
+
+        {e&&<p className="text-sm text-red-600">{e}</p>}
+
+        <button className="btn w-full" disabled={busy} onClick={go}>
+          {busy?'Please wait…':reg?'Register':'Login'}
+        </button>
+
+        {!reg&&<>
+          <button type="button" disabled={busy} onClick={forgotPassword}
+            className="w-full text-sm text-blue-700 underline">
+            Forgot Password?
+          </button>
+
+          <p className="text-sm">
+            New? <Link className="underline" to="/register">Patient</Link>
+            {' · '}
+            <Link className="underline" to="/doctor-register">Doctor</Link>
+          </p>
+        </>}
+
+      </div>
+    </Page>
+  );
+}
+
+
+
+function ResetPassword() {
+  const nav=useNavigate();
+  const [password,setPassword]=useState('');
+  const [confirm,setConfirm]=useState('');
+  const [message,setMessage]=useState('');
+  const [busy,setBusy]=useState(false);
+
+  const updatePassword=async()=>{
+    setMessage('');
+
+    if(password.length<8)
+      return setMessage('Password must contain at least 8 characters.');
+
+    if(password!==confirm)
+      return setMessage('Passwords do not match.');
+
+    setBusy(true);
+
+    const {error}=await supabase.auth.updateUser({
+      password:password
+    });
+
+    setBusy(false);
+
+    if(error){
+      setMessage(error.message);
+      return;
+    }
+
+    setMessage('Password updated successfully! You can now log in.');
+
+    await supabase.auth.signOut();
+    setTimeout(()=>nav('/login'),1500);
+  };
+
+  return (
+    <Page t="Create New Password">
+      <div className="card mx-auto max-w-lg space-y-3">
+        <p>Enter a new password for your MediCompare account.</p>
+
+        <input
+          type="password"
+          className="input"
+          placeholder="New password (minimum 8 characters)"
+          value={password}
+          onChange={e=>setPassword(e.target.value)}
+        />
+
+        <input
+          type="password"
+          className="input"
+          placeholder="Confirm new password"
+          value={confirm}
+          onChange={e=>setConfirm(e.target.value)}
+        />
+
+        {message&&<p className="text-sm">{message}</p>}
+
+        <button className="btn w-full" disabled={busy} onClick={updatePassword}>
+          {busy?'Updating…':'Update Password'}
+        </button>
+      </div>
+    </Page>
+  );
+}
+
 
 
 function Patient() {
