@@ -4,11 +4,11 @@ import {Stethoscope,Menu,X,Star,MapPin,GitCompare,ShieldCheck,Search,BadgeCheck,
 import {useApp} from './context'
 import {DOCTORS,REAL_DOCTORS,ALL,LISTING_LABEL,SPECIALITIES,CITIES,STATES,SLOTS} from './data/sample'
 
-const Demo=()=><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">DEMO DATA</span>
+const Demo=()=><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">SAMPLE · NOT A REAL DOCTOR</span>
 const Page=({t,children})=><main className="mx-auto max-w-6xl px-4 py-8"><h1 className="mb-6 text-3xl font-bold text-blue-900">{t}</h1>{children}</main>
 
 function Nav(){
- const {user,logout,compare}=useApp();const [o,setO]=useState(false)
+  const {user,logout,compare}=useApp();const [o,setO]=useState(false)
  const L=[['/','Home'],['/doctors','Find Doctors'],['/doctors','Specialities'],['/about','About Us'],['/contact','Contact']]
  const dash=user&&`/${user.role}`
  return <header className="sticky top-0 z-10 bg-white shadow"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
@@ -19,7 +19,7 @@ function Nav(){
   {user?<><Link to={dash} className="btn">Dashboard</Link><button className="btn btn2" onClick={logout}>Logout</button></>:<><Link to="/login" className="font-medium">Login</Link><Link to="/register" className="btn">Register</Link></>}
  </nav><button className="md:hidden" onClick={()=>setO(!o)}>{o?<X/>:<Menu/>}</button></div></header>}
 
-const NA='Not available'
+ const NA='Not available'
 const Av=({d,big})=>d.demo?<img src={d.photo} className={`${big?'h-24 w-24':'h-16 w-16'} rounded-full bg-blue-100`} alt=""/>:<div className={`${big?'h-24 w-24 text-2xl':'h-16 w-16'} flex shrink-0 items-center justify-center rounded-full bg-teal-100 font-bold text-teal-700`}>{d.name.replace('Dr. ','').split(' ').map(w=>w[0]).slice(0,2).join('')}</div>
 const Tag=({d})=>d.demo?<Demo/>:<p className="rounded bg-slate-100 p-2 text-xs text-slate-600">{LISTING_LABEL}</p>
 function DoctorCard({d}){
@@ -44,19 +44,19 @@ function Home(){
  <select className="input" value={q.city} onChange={e=>setQ({...q,city:e.target.value})}><option value="">City</option>{CITIES.map(s=><option key={s}>{s}</option>)}</select>
  <button className="btn" onClick={go}><Search className="h-4 w-4"/>Search</button></div></section>
  <Page t="Popular Specialities"><div className="grid grid-cols-2 gap-3 md:grid-cols-4">{SPECIALITIES.map(s=><Link key={s} to={`/doctors?sp=${s}`} className="card text-center font-semibold text-blue-800">{s}</Link>)}</div>
- <h2 className="mb-4 mt-10 text-2xl font-bold">Featured Doctors</h2><div className="grid gap-4 md:grid-cols-3">{REAL_DOCTORS.map(d=><DoctorCard key={d.id} d={d}/>)}</div>
+ <h2 className="mb-4 mt-10 text-2xl font-bold">Featured Doctors</h2><p className="mb-4 text-sm text-slate-600">Browse independent public-source listings and clearly labelled fictional sample profiles. Sample profiles are not real doctors and cannot be used to book real appointments.</p><div className="grid gap-4 md:grid-cols-3">{ALL.map(d=><DoctorCard key={d.id} d={d}/>)}</div>
  <h2 className="mb-4 mt-10 text-2xl font-bold">How MediCompare Works</h2><div className="grid gap-4 md:grid-cols-3">{['1. Search doctors','2. Compare fees, experience, ratings','3. Request an appointment'].map(s=><div key={s} className="card font-semibold">{s}</div>)}</div>
- <h2 className="mb-4 mt-10 text-2xl font-bold">Why Choose MediCompare</h2><div className="grid gap-4 md:grid-cols-3">{['Transparent INR fees','Admin-verified doctors only','Built for all of India'].map(s=><div key={s} className="card"><ShieldCheck className="mb-2 text-teal-600"/>{s}</div>)}</div>
+ <h2 className="mb-4 mt-10 text-2xl font-bold">Why Choose MediCompare</h2><div className="grid gap-4 md:grid-cols-3">{['Show fees when publicly available','Listing sources are clearly identified','Designed for doctor discovery across India'].map(s=><div key={s} className="card"><ShieldCheck className="mb-2 text-teal-600"/>{s}</div>)}</div>
  <h2 className="mb-4 mt-10 text-2xl font-bold">Testimonials <span className="text-sm text-amber-700">(sample testimonials)</span></h2><div className="grid gap-4 md:grid-cols-2">{['“Easy to compare fees.” — Sample Patient A','“Clean and simple.” — Sample Patient B'].map(s=><div key={s} className="card italic">{s}</div>)}</div></Page></>}
-
 function Doctors(){
- const p=new URLSearchParams(location.search)
- const [f,setF]=useState({name:p.get('name')||'',sp:p.get('sp')||'',city:p.get('city')||'',fee:5000,exp:0,rating:0,sort:'low',demo:false})
+
+const p=new URLSearchParams(location.search)
+ const [f,setF]=useState({name:p.get('name')||'',sp:p.get('sp')||'',city:p.get('city')||'',fee:5000,exp:0,rating:0,sort:'low',demo:true})
  const set=k=>e=>setF({...f,[k]:e.target.value})
  let r=(f.demo?ALL:REAL_DOCTORS).filter(d=>d.name.toLowerCase().includes(f.name.toLowerCase())&&(!f.sp||d.sp===f.sp)&&(!f.city||d.city===f.city)&&(d.fee==null?f.fee>=5000:d.fee<=f.fee)&&(d.exp==null?f.exp===0:d.exp>=f.exp)&&(d.rating==null?f.rating===0:d.rating>=f.rating))
  const k={low:'fee',high:'fee',exp:'exp',rating:'rating'}[f.sort],sg=f.sort==='low'?1:-1,v=d=>d[k]==null?Infinity:sg*d[k]
  r=[...r].sort((a,b)=>v(a)===v(b)?0:v(a)-v(b))
- return <Page t="Find Doctors"><p className="mb-4 text-sm text-slate-600">Listings are compiled from each doctor's or hospital's own public website. Missing details are shown as "Not available". Appointments are made directly with the clinic.</p>
+ return <Page t="Find Doctors"><p className="mb-4 text-sm text-slate-600">Independent listings are compiled from each doctor's or hospital's public website. Fictional sample profiles are labelled clearly and are not real doctors. Missing details are shown as "Not available". MediCompare does not book appointments with independently listed doctors.</p>
  <div className="card mb-6 grid gap-2 md:grid-cols-4">
  <input className="input" placeholder="Name" value={f.name} onChange={set('name')}/>
  <select className="input" value={f.sp} onChange={set('sp')}><option value="">All specialities</option>{SPECIALITIES.map(s=><option key={s}>{s}</option>)}</select>
@@ -67,15 +67,32 @@ function Doctors(){
  <select className="input" onChange={e=>setF({...f,rating:+e.target.value})}><option value="0">Any rating</option><option value="4">4+</option><option value="4.5">4.5+</option></select>
  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.demo} onChange={e=>setF({...f,demo:e.target.checked})}/>Also show fictional DEMO doctors</label></div>
  <p className="mb-4 text-xs text-slate-500">Fee, experience and rating filters hide a doctor only when you narrow them; unknown values are never guessed. Rating data is not collected for real listings.</p>
- <div className="grid gap-4 md:grid-cols-3">{r.map(d=><DoctorCard key={d.id} d={d}/>)}</div>{!r.length&&<p>No doctors match.</p>}</Page>}
+ <p className="mb-3 text-sm text-slate-600">Showing {r.length} profile(s).</p><div className="grid gap-4 md:grid-cols-3">{r.map(d=><DoctorCard key={d.id} d={d}/>)}</div>{!r.length&&<p>No doctors match your filters. Try clearing a filter or increasing the maximum fee.</p>}</Page>}
 
 function Details(){
  const {id}=useParams();const d=ALL.find(x=>x.id===id);const {user,addAppt}=useApp();const nav=useNavigate()
  const [a,setA]=useState({date:'',time:SLOTS[0],reason:''});const [m,setM]=useState('')
  if(!d)return <Page t="Doctor not found"/>
- const submit=()=>{if(!user)return nav('/login');if(!a.date||!a.reason)return setM('Fill date and reason.')
-  const e=addAppt({doctorId:d.id,doctor:d.name,clinic:d.clinic,patient:user.email,...a});setM(e||'SIMULATED request saved (demo doctor, no real booking).')}
- const Row=({l,v})=><p><b>{l}:</b> {v||NA}</p>
+ const submit = async () => {
+  if (!user) return nav('/login')
+
+if (!a.date || !a.reason) {
+    return setM('Fill date and reason.')
+  }
+
+  setM('Saving appointment request...')
+
+  const error = await addAppt({
+    doctorId: d.id,
+    doctor: d.name,
+    clinic: d.clinic,
+    patient: user.email,
+    ...a
+  }) 
+  
+ setM(error || 'Appointment request saved successfully!')
+}
+  const Row=({l,v})=><p><b>{l}:</b> {v||NA}</p>
  return <Page t={d.name}><div className="grid gap-6 md:grid-cols-2"><div className="card space-y-1"><Av d={d} big/><Tag d={d}/>
  <Row l="Speciality" v={d.sp}/><Row l="Qualifications" v={d.q}/><Row l="Experience" v={d.exp!=null&&`${d.exp}+ years`}/><Row l="Consultation fee" v={d.fee!=null&&`₹${d.fee}`}/>
  <Row l="Clinic / hospital" v={d.clinic}/><Row l="Address" v={d.address||`${d.city}`}/><Row l="Timings" v={d.days}/><Row l="Languages" v={d.langs&&d.langs.join(', ')}/>
@@ -133,20 +150,110 @@ function Auth({reg,doc}){
 const Stat=({l,v})=><div className="card"><p className="text-sm text-slate-500">{l}</p><p className="text-3xl font-bold text-teal-700">{v}</p></div>
 function ApptList({list,actions}){return list.length?<div className="space-y-2">{list.map(a=><div key={a.id} className="card flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold">{a.doctor}</p><p className="text-sm">{a.date} {a.time} · {a.reason} · <b>{a.status}</b> <span className="text-xs text-amber-700">(simulated)</span></p></div><div className="flex gap-2">{actions(a)}</div></div>)}</div>:<p>None yet.</p>}
 
-function Patient(){
- const {user,setUser,appts,setStatus}=useApp();const mine=appts.filter(a=>a.patient===user?.email);const [n,setN]=useState(user?.name)
- if(!user)return <Navigate to="/login"/>
- return <Page t={`Welcome, ${user.name}`}><div className="mb-6 grid gap-4 md:grid-cols-3"><Stat l="Total" v={mine.length}/><Stat l="Upcoming" v={mine.filter(a=>['Pending','Confirmed'].includes(a.status)).length}/><Stat l="Completed/Cancelled" v={mine.filter(a=>['Completed','Cancelled'].includes(a.status)).length}/></div>
- <div className="card mb-6 flex gap-2"><input className="input" value={n} onChange={e=>setN(e.target.value)}/><button className="btn" onClick={()=>setUser({...user,name:n})}>Save profile</button></div>
- <h2 className="mb-2 font-bold">My Appointments</h2><ApptList list={mine} actions={a=>['Pending','Confirmed'].includes(a.status)&&<button className="btn btn2" onClick={()=>setStatus(a.id,'Cancelled')}>Cancel</button>}/></Page>}
+
+function Patient() {
+  const { user, setUser, appts, setStatus } = useApp();
+  const mine = appts.filter(a => a.patient === user?.email);
+  const [n, setN] = useState(user?.name);
+
+  if (!user) return <Navigate to="/login" />;
+
+  return (
+    <Page t={`Welcome, ${user.name}`}>
+      <div className="mb-6 grid gap-4 md:grid-cols-3">
+        <Stat l="Total" v={mine.length} />
+        <Stat
+          l="Upcoming"
+          v={mine.filter(a => ['Pending', 'Confirmed'].includes(a.status)).length}
+        />
+        <Stat
+          l="Completed/Cancelled"
+          v={mine.filter(a => ['Completed', 'Cancelled'].includes(a.status)).length}
+        />
+      </div>
+
+      <div className="card mb-6 flex gap-2">
+        <input
+          className="input"
+          value={n}
+          onChange={e => setN(e.target.value)}
+        />
+        <button className="btn" onClick={() => setUser({ ...user, name: n })}>
+          Save profile
+        </button>
+      </div>
+
+      <h2 className="mb-2 font-bold">My Appointments</h2>
+
+      <ApptList
+        list={mine}
+        actions={a =>
+          ['Pending', 'Confirmed'].includes(a.status) && (
+            <button
+              className="btn btn2"
+              onClick={async () => {
+                const error = await setStatus(a.id, 'Cancelled');
+                if (error) alert(error);
+              }}
+            >
+              Cancel
+            </button>
+          )
+        }
+      />
+    </Page>
+  );
+}
+
+
 
 function DoctorDash(){
- const {user,appts,setStatus}=useApp();const [fee,setFee]=useState(800);const [av,setAv]=useState('Mon-Fri 10:00-16:00')
+ const {user,appts,setStatus,demo}=useApp()
+ const [fee,setFee]=useState(800)
+ const [av,setAv]=useState('Mon-Fri 10:00-16:00')
+
  if(!user)return <Navigate to="/login"/>
- return <Page t="Doctor Dashboard"><div className="mb-6 grid gap-4 md:grid-cols-3"><Stat l="Verification" v="PENDING"/><Stat l="Requests" v={appts.length}/><Stat l="Fee ₹" v={fee}/></div>
- <p className="mb-4 text-sm">Your profile stays hidden from the public until an admin approves it. You cannot approve yourself.</p>
- <div className="card mb-6 grid gap-2 md:grid-cols-2"><input type="number" className="input" value={fee} onChange={e=>setFee(e.target.value)}/><input className="input" value={av} onChange={e=>setAv(e.target.value)}/></div>
- <h2 className="mb-2 font-bold">Appointment Requests</h2><ApptList list={appts} actions={a=>a.status==='Pending'&&<><button className="btn" onClick={()=>setStatus(a.id,'Confirmed')}>Confirm</button><button className="btn btn2" onClick={()=>setStatus(a.id,'Rejected')}>Reject</button></>}/></Page>}
+
+ return <Page t="Doctor Dashboard">
+  <div className="mb-6 grid gap-4 md:grid-cols-3">
+   <Stat l="Verification" v="PENDING"/>
+   <Stat l="Requests" v={appts.length}/>
+   <Stat l="Fee ₹" v={fee}/>
+  </div>
+
+  <p className="mb-4 text-sm">
+   Your profile stays hidden from the public until an admin approves it.
+   You cannot approve yourself.
+  </p>
+
+ <div className="card mb-6 grid gap-2 md:grid-cols-2">
+   <input type="number" className="input" value={fee}
+    onChange={e=>setFee(e.target.value)}/>
+   <input className="input" value={av}
+    onChange={e=>setAv(e.target.value)}/>
+  </div>
+
+ <h2 className="mb-2 font-bold">Appointment Requests</h2>
+
+  <ApptList list={appts} actions={a=>
+   demo && a.status==='Pending' && <>
+    <button className="btn"
+     onClick={()=>setStatus(a.id,'Confirmed')}>
+     Confirm
+    </button>
+    <button className="btn btn2"
+     onClick={()=>setStatus(a.id,'Rejected')}>
+     Reject
+    </button>
+   </>
+  }/>
+
+  {!demo && <p className="mt-3 text-sm text-gray-600">
+   Live appointment confirmation and rejection are not enabled yet.
+  </p>}
+ </Page>
+}
+
 
 function Admin(){
  const {user,pending,review,appts}=useApp()
@@ -155,11 +262,11 @@ function Admin(){
  <h2 className="mb-2 font-bold">Doctor Applications</h2><div className="space-y-2">{pending.map(p=><div key={p.id} className="card flex flex-wrap items-center justify-between gap-2"><span>{p.name} · Reg {p.reg} · {p.city} · <b>{p.status}</b></span>
  <span className="flex gap-2"><button className="btn" onClick={()=>review(p.id,'approved')}>Approve</button><button className="btn btn2" onClick={()=>review(p.id,'rejected')}>Reject</button></span></div>)}</div></Page>}
 
-const About=()=><Page t="About Us"><div className="card">MediCompare is an academic demo platform for discovering and comparing doctors across India. All doctors shown are fictional sample data.</div></Page>
+const About=()=><Page t="About Us"><div className="card">MediCompare is a doctor-discovery and comparison project. It includes independent listings compiled from publicly available doctor or hospital websites, alongside clearly labelled fictional sample profiles used to demonstrate the interface. Independent listings are not verified or endorsed by MediCompare. Sample profiles are not real doctors.</div></Page>
 const Contact=()=>{const [s,setS]=useState(false);return <Page t="Contact Us"><div className="card max-w-lg space-y-2"><input className="input" placeholder="Name"/><input className="input" placeholder="Email"/><textarea className="input" placeholder="Message"/><button className="btn" onClick={()=>setS(true)}>Send</button>{s&&<p>Demo: message not actually sent.</p>}<p className="text-sm">hello@medicompare.example (placeholder)</p></div></Page>}
 
 export default function App(){return <><Nav/><Routes>
  <Route path="/" element={<Home/>}/><Route path="/doctors" element={<Doctors/>}/><Route path="/doctors/:id" element={<Details/>}/><Route path="/compare" element={<Compare/>}/><Route path="/correction/:id" element={<Correction/>}/>
  <Route path="/login" element={<Auth/>}/><Route path="/register" element={<Auth reg/>}/><Route path="/doctor-register" element={<Auth reg doc/>}/>
  <Route path="/patient" element={<Patient/>}/><Route path="/doctor" element={<DoctorDash/>}/><Route path="/admin" element={<Admin/>}/><Route path="/about" element={<About/>}/><Route path="/contact" element={<Contact/>}/></Routes>
- <footer className="mt-10 bg-blue-900 p-6 text-center text-sm text-blue-100">© MediCompare · Academic demo · hello@medicompare.example · Home · Find Doctors · About · Contact</footer></>}
+ <footer className="mt-10 bg-blue-900 p-6 text-center text-sm text-blue-100">© MediCompare · Independent listings and clearly labelled sample profiles · hello@medicompare.example · Home · Find Doctors · About · Contact</footer></>}
