@@ -126,7 +126,7 @@ function Compare(){
  <tbody>{rows.map(([l,k])=><tr key={k} className="border-t"><td className="p-2 font-semibold">{l}</td>{ds.map(d=><td key={d.id} className="p-2">{cell(d,k)}</td>)}</tr>)}</tbody></table>
  <p className="mt-3 text-xs text-slate-500">{LISTING_LABEL} (applies to non-demo listings)</p></div>}</Page>}
 
-f
+
 function Auth({reg,doc}) {
   const {login,register,demo}=useApp();
   const nav=useNavigate();
@@ -142,7 +142,7 @@ function Auth({reg,doc}) {
     setBusy(true);
 
     const {error}=await supabase.auth.resetPasswordForEmail(f.email,{
-      redirectTo:`${window.location.origin}/login`
+      redirectTo: `${window.location.origin}/reset-password`
     });
 
     setBusy(false);
@@ -271,39 +271,72 @@ function Auth({reg,doc}) {
 
 
 
-function ResetPassword() {
-  const nav=useNavigate();
-  const [password,setPassword]=useState('');
-  const [confirm,setConfirm]=useState('');
-  const [message,setMessage]=useState('');
-  const [busy,setBusy]=useState(false);
 
-  const updatePassword=async()=>{
+function ResetPassword() {
+  const nav = useNavigate();
+
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [verified, setVerified] = useState(false);
+
+  useEffect(() => {
+    const {
+      data: { subscription }
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' && session) {
+        setVerified(true);
+        setMessage('Recovery verified. Enter your new password.');
+      }
+    });
+
+    // Check whether a recovery session already exists
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        setVerified(true);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const updatePassword = async () => {
     setMessage('');
 
-    if(password.length<8)
-      return setMessage('Password must contain at least 8 characters.');
+    if (!verified) {
+      setMessage('Please open the password recovery link from your email again.');
+      return;
+    }
 
-    if(password!==confirm)
-      return setMessage('Passwords do not match.');
+    if (password.length < 8) {
+      setMessage('Password must contain at least 8 characters.');
+      return;
+    }
+
+    if (password !== confirm) {
+      setMessage('Passwords do not match.');
+      return;
+    }
 
     setBusy(true);
 
-    const {error}=await supabase.auth.updateUser({
-      password:password
+    const { error } = await supabase.auth.updateUser({
+      password: password
     });
 
     setBusy(false);
 
-    if(error){
+    if (error) {
       setMessage(error.message);
       return;
     }
 
-    setMessage('Password updated successfully! You can now log in.');
+    setMessage('Password updated successfully! Redirecting to login...');
 
     await supabase.auth.signOut();
-    setTimeout(()=>nav('/login'),1500);
+
+    setTimeout(() => nav('/login'), 1500);
   };
 
   return (
@@ -311,12 +344,19 @@ function ResetPassword() {
       <div className="card mx-auto max-w-lg space-y-3">
         <p>Enter a new password for your MediCompare account.</p>
 
+        {!verified && (
+          <p className="rounded bg-amber-100 p-3 text-sm text-amber-800">
+            Waiting for password recovery verification.
+            Please open the recovery link from your email.
+          </p>
+        )}
+
         <input
           type="password"
           className="input"
           placeholder="New password (minimum 8 characters)"
           value={password}
-          onChange={e=>setPassword(e.target.value)}
+          onChange={e => setPassword(e.target.value)}
         />
 
         <input
@@ -324,18 +364,25 @@ function ResetPassword() {
           className="input"
           placeholder="Confirm new password"
           value={confirm}
-          onChange={e=>setConfirm(e.target.value)}
+          onChange={e => setConfirm(e.target.value)}
         />
 
-        {message&&<p className="text-sm">{message}</p>}
+        {message && (
+          <p className="text-sm text-blue-800">{message}</p>
+        )}
 
-        <button className="btn w-full" disabled={busy} onClick={updatePassword}>
-          {busy?'Updating…':'Update Password'}
+        <button
+          className="btn w-full"
+          disabled={busy || !verified}
+          onClick={updatePassword}
+        >
+          {busy ? 'Updating…' : 'Update Password'}
         </button>
       </div>
     </Page>
   );
 }
+
 
 
 
@@ -416,5 +463,6 @@ const Contact=()=>{const [s,setS]=useState(false);return <Page t="Contact Us"><d
 export default function App(){return <><Nav/><Routes>
  <Route path="/" element={<Home/>}/><Route path="/doctors" element={<Doctors/>}/><Route path="/doctors/:id" element={<Details/>}/><Route path="/compare" element={<Compare/>}/><Route path="/correction/:id" element={<Correction/>}/>
  <Route path="/login" element={<Auth/>}/><Route path="/register" element={<Auth reg/>}/><Route path="/doctor-register" element={<Auth reg doc/>}/>
+ <Route path="/reset-password" element={<ResetPassword />} />
  <Route path="/patient" element={<Patient/>}/><Route path="/doctor" element={<DoctorDash/>}/><Route path="/admin" element={<Admin/>}/><Route path="/about" element={<About/>}/><Route path="/contact" element={<Contact/>}/></Routes>
  <footer className="mt-10 bg-blue-900 p-6 text-center text-sm text-blue-100">© MediCompare · Independent listings and clearly labelled sample profiles · hello@medicompare.example · Home · Find Doctors · About · Contact</footer></>}
